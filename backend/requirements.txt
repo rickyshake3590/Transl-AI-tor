@@ -1,4 +1,4 @@
-# Summit Translate — backend dependencies
+# Transl-AI-tor — backend dependencies
 # Pin exact versions with `pip freeze > requirements.txt` after your first install.
 
 fastapi>=0.110

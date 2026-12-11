@@ -1,5 +1,5 @@
 """
-Summit Translate — FastAPI backend
+Transl-AI-tor — FastAPI backend
 
 Two paths share this one service (spec §3):
   - on-demand : POST /translate           (request/response, text in -> text out)
@@ -24,7 +24,7 @@ import logging
 from functools import lru_cache
 
 logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger("summit")
+logger = logging.getLogger("translator")
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -272,7 +272,7 @@ from fastapi import (FastAPI, WebSocket, WebSocketDisconnect, HTTPException,
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-app = FastAPI(title="Summit Translate")
+app = FastAPI(title="Transl-AI-tor")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[config.allowed_origin],

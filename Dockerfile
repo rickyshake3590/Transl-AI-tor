@@ -1,4 +1,4 @@
-# Summit Translate — backend container for Cloud Run
+# Transl-AI-tor — backend container for Cloud Run
 FROM python:3.12-slim
 
 # No .pyc files, unbuffered logs (so Cloud Run captures them live)

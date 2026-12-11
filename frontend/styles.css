@@ -144,7 +144,7 @@
   .empty p{font-size:14px;line-height:1.5;max-width:230px;}
 
   .card{
-    border-radius:var(--radius);padding:16px 18px;
+    border-radius:var(--radius);padding:12px 14px;
     animation:rise .32s ease both;
   }
   @keyframes rise{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
@@ -157,13 +157,13 @@
   .card.source{background:var(--amber-soft);border:1px solid var(--source-line);}
   .card.source .role{color:var(--amber);}
   .card.source .role .tag{background:var(--amber);}
-  .card.source .text{font-size:19px;font-weight:550;color:var(--ink);line-height:1.35;}
+  .card.source .text{font-size:15px;font-weight:500;color:var(--ink);line-height:1.35;}
 
   .card.target{background:var(--primary);color:#fff;box-shadow:var(--shadow);}
   .card.target .role{color:var(--target-label);}
   .card.target .role .tag{background:var(--accent);}
-  .card.target .text{font-size:27px;font-weight:650;line-height:1.3;letter-spacing:-.01em;}
-  .card.target .roman{font-size:13.5px;color:var(--target-roman);margin-top:5px;font-style:italic;}
+  .card.target .text{font-size:16px;font-weight:550;line-height:1.4;}
+  .card.target .roman{font-size:12.5px;color:var(--target-roman);margin-top:5px;font-style:italic;}
 
   .card.thai .text{font-family:var(--thai);}
   .card.pending .text{opacity:.55;font-style:italic;}
@@ -190,7 +190,7 @@
   .card.error{background:var(--error-bg);border:1px solid var(--error-line);}
   .card.error .role{color:var(--err);}
   .card.error .role .tag{background:var(--err);}
-  .card.error .text{font-size:14px;font-weight:500;line-height:1.45;color:var(--error-text);}
+  .card.error .text{font-size:13.5px;font-weight:500;line-height:1.45;color:var(--error-text);}
 
   /* ---------- talk dock ---------- */
   .dock{
@@ -310,11 +310,11 @@
     .stage > .card{max-width:720px;width:100%;align-self:center;}
     .empty svg{width:56px;height:56px;}
     .empty p{font-size:16px;max-width:360px;}
-    .card{padding:22px 26px;}
+    .card{padding:14px 16px;}
     .card .role{font-size:11.5px;}
-    .card.source .text{font-size:24px;}
-    .card.target .text{font-size:34px;}
-    .card.target .roman{font-size:16px;}
+    .card.source .text{font-size:16px;}
+    .card.target .text{font-size:17px;}
+    .card.target .roman{font-size:13px;}
     .interim{font-size:16px;}
 
     .dock{padding:22px 28px calc(22px + env(safe-area-inset-bottom));}
