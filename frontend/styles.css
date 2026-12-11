@@ -166,6 +166,8 @@
   .card.target .roman{font-size:13.5px;color:var(--target-roman);margin-top:5px;font-style:italic;}
 
   .card.thai .text{font-family:var(--thai);}
+  .card.pending .text{opacity:.55;font-style:italic;}
+  #speakToggle.on{background:var(--primary);}
 
   .interim{
     align-self:center;display:flex;align-items:center;gap:12px;
