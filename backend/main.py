@@ -38,7 +38,8 @@ if not RUNNING_ON_CLOUD_RUN:
     try:
         from pathlib import Path
         from dotenv import load_dotenv
-        load_dotenv(Path(__file__).with_name(".env"))  # loads backend/.env regardless of cwd
+        load_dotenv(Path(__file__).with_name(".env"))         # backend/.env regardless of cwd
+        load_dotenv(Path(__file__).parent.parent / ".env")    # repo-root .env (doesn't override)
     except ImportError:
         pass
 
@@ -61,8 +62,8 @@ def get_config(secret_id: str, env_var: str, *, required: bool = True,
     """
     Resolve one config value, cached for the process lifetime.
 
-      secret_id : name in Secret Manager  (e.g. "anthropic-api-key")
-      env_var   : name in the environment (e.g. "ANTHROPIC_API_KEY")
+      secret_id : name in Secret Manager  (e.g. "openrouter-api-key")
+      env_var   : name in the environment (e.g. "OPENROUTER_API_KEY")
 
     On Cloud Run reads Secret Manager; locally reads the env var (from .env).
     """
@@ -86,12 +87,12 @@ class Config:
     """Loaded once at startup."""
     def __init__(self) -> None:
         # Secrets (Secret Manager id, .env var name)
-        self.anthropic_api_key = get_config("anthropic-api-key", "ANTHROPIC_API_KEY")
+        self.openrouter_api_key = get_config("openrouter-api-key", "OPENROUTER_API_KEY")
         self.app_passphrase    = get_config("app-passphrase",    "APP_PASSPHRASE")
         self.signing_secret    = get_config("app-signing-secret", "APP_SIGNING_SECRET")
 
         # Non-secret runtime settings (plain env vars, with sane defaults)
-        self.model           = os.getenv("ANTHROPIC_MODEL", "claude-haiku-4-5-20251001")  # Haiku only (§10)
+        self.model           = os.getenv("LLM_MODEL", "google/gemma-4-26b-a4b-it")        # OpenRouter model id
         self.session_minutes = int(os.getenv("LIVE_SESSION_MINUTES", "12"))               # auto-disconnect (§10)
         self.allowed_origin  = os.getenv("ALLOWED_ORIGIN", "*")                            # frontend origin for CORS
 
@@ -115,6 +116,18 @@ GLOSSARY: dict[str, str] = {
     "NGO":                      "องค์กรพัฒนาเอกชน",
 }
 
+# Vietnamese rendering of the same terms (main language pair).
+GLOSSARY_VI: dict[str, str] = {
+    "human trafficking":        "buôn bán người",
+    "survivor":                 "người sống sót",
+    "social entrepreneurship":  "khởi nghiệp xã hội",
+    "social enterprise":        "doanh nghiệp xã hội",
+    "stakeholder":              "các bên liên quan",
+    "grassroots":               "cấp cơ sở",
+    "sustainability":           "tính bền vững",
+    "NGO":                      "tổ chức phi chính phủ",
+}
+
 
 # ─────────────────────────────────────────────────────────────────────────────
 # 3. Usage logging (spec §8)  —  metadata only, structurally content-free
@@ -132,7 +145,7 @@ def log_usage_event(*, mode: str, direction: str, status: str,
     event = {
         "ts": round(time.time(), 3),
         "mode": mode,            # "on_demand" | "live"
-        "direction": direction,  # "en-th" | "th-en"
+        "direction": direction,  # "en-vi" | "vi-en" | "en-th" | "th-en"
         "status": status,        # "success" | "failure"
     }
     if failure_type is not None:
@@ -175,33 +188,54 @@ def check_passphrase(candidate: str) -> bool:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 5. Translation  —  Claude Haiku with Thai-aware prompt + glossary injection
+# 5. Translation  —  Gemma via OpenRouter with Thai/Vietnamese-aware prompt + glossary injection
 # ─────────────────────────────────────────────────────────────────────────────
-from anthropic import Anthropic
+import httpx
 
-_anthropic = Anthropic(api_key=config.anthropic_api_key)
+OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 
 
 def _system_prompt(direction: str) -> str:
-    source, target = ("Thai", "English") if direction == "th-en" else ("English", "Thai")
-    glossary = "\n".join(f"- {en} = {th}" for en, th in GLOSSARY.items())
-    # Thai-specific reasoning baked into the instructions:
-    #  - Thai is written with no spaces between words; segment by context.
-    #  - Thai verbs are not inflected for tense; infer tense from context/time words
-    #    and render natural {target} tense.
-    #  - Politeness particles (ครับ/ค่ะ) are gendered and speaker-dependent. Speaker
-    #    gender is unknown here, so use a polite, gender-neutral register and only
-    #    carry a particle across if it is present in the source.
-    #  - Topics include sensitive subjects (trafficking, survivor accounts):
-    #    translate with accuracy and dignity; do not soften, embellish, or omit.
+    src, tgt = direction.split("-")
+    other = tgt if src == "en" else src          # the non-English language code
+    source, target = (("English", "Vietnamese" if other == "vi" else "Thai") if src == "en"
+                      else ("Vietnamese" if other == "vi" else "Thai", "English"))
+    glossary_map = GLOSSARY_VI if other == "vi" else GLOSSARY
+    glossary = "\n".join(f"- {en} = {loc}" for en, loc in glossary_map.items())
+
+    if other == "vi":
+        # Vietnamese-specific reasoning:
+        #  - Keep every diacritic/tone mark; never strip to ASCII.
+        #  - Address terms (anh/chị/em/ông/bà/bạn) depend on relative age and status,
+        #    which is unknown; prefer neutral "bạn" or drop the pronoun, and only
+        #    carry a specific kinship term across if the source uses one.
+        #  - Verbs are not inflected; tense comes from markers (đã/đang/sẽ) or context.
+        language_notes = (
+            "- Keep all Vietnamese diacritics and tone marks exactly; never strip them.\n"
+            "- Vietnamese address terms (anh/chị/em/ông/bà/bạn) depend on age and status, "
+            "which are unknown. Use neutral wording (e.g. \"bạn\") or omit the pronoun; "
+            "only keep a specific kinship term if the source uses one.\n"
+            f"- Vietnamese verbs carry no tense; infer it from context or markers "
+            f"(đã/đang/sẽ) and render natural {target}.\n"
+        )
+    else:
+        # Thai-specific reasoning baked into the instructions:
+        #  - Thai is written with no spaces between words; segment by context.
+        #  - Thai verbs are not inflected for tense; infer from context.
+        #  - Politeness particles (ครับ/ค่ะ) are gendered and speaker-dependent.
+        language_notes = (
+            "- Thai has no spaces between words; segment by context.\n"
+            f"- Thai verbs carry no tense; infer tense from context and render natural {target}.\n"
+            "- Use a polite, gender-neutral register. Only include a Thai politeness "
+            "particle (ครับ/ค่ะ) if one appears in the source.\n"
+        )
+    # Topics include sensitive subjects (trafficking, survivor accounts):
+    # translate with accuracy and dignity; do not soften, embellish, or omit.
     return (
         f"You are a translation engine for the Asia Youth Leadership Summit.\n"
         f"Translate the user's message from {source} to {target}.\n\n"
         f"Guidance:\n"
-        f"- Thai has no spaces between words; segment by context.\n"
-        f"- Thai verbs carry no tense; infer tense from context and render natural {target}.\n"
-        f"- Use a polite, gender-neutral register. Only include a Thai politeness "
-        f"particle (ครับ/ค่ะ) if one appears in the source.\n"
+        f"{language_notes}"
         f"- Some content is sensitive (human trafficking, survivor stories). "
         f"Translate accurately and with dignity; never soften or embellish.\n\n"
         f"Preferred terminology for this event (use these exact renderings):\n"
@@ -211,14 +245,23 @@ def _system_prompt(direction: str) -> str:
 
 
 def translate(text: str, direction: str) -> str:
-    """Blocking call to Claude Haiku. Returns the translated text only."""
-    msg = _anthropic.messages.create(
-        model=config.model,
-        max_tokens=400,
-        system=_system_prompt(direction),
-        messages=[{"role": "user", "content": text}],
+    """Blocking call to the OpenRouter model. Returns the translated text only."""
+    resp = httpx.post(
+        OPENROUTER_URL,
+        headers={"Authorization": f"Bearer {config.openrouter_api_key}"},
+        json={
+            "model": config.model,
+            "max_tokens": 400,
+            "temperature": 0.2,
+            "messages": [
+                {"role": "system", "content": _system_prompt(direction)},
+                {"role": "user", "content": text},
+            ],
+        },
+        timeout=30,
     )
-    return "".join(b.text for b in msg.content if b.type == "text").strip()
+    resp.raise_for_status()
+    return resp.json()["choices"][0]["message"]["content"].strip()
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -237,7 +280,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-VALID_DIRECTIONS = {"en-th", "th-en"}
+VALID_DIRECTIONS = {"en-vi", "vi-en", "en-th", "th-en"}
 
 
 def require_token(authorization: str | None = Header(default=None)) -> None:
@@ -267,7 +310,7 @@ def auth(req: AuthRequest):
 
 class TranslateRequest(BaseModel):
     text: str
-    direction: str  # "en-th" | "th-en"
+    direction: str  # "en-vi" | "vi-en" | "en-th" | "th-en"
 
 
 @app.post("/translate", dependencies=[Depends(require_token)])
@@ -290,7 +333,7 @@ def translate_route(req: TranslateRequest):
 
 
 @app.websocket("/ws/live")
-async def ws_live(ws: WebSocket, token: str = "", direction: str = "en-th"):
+async def ws_live(ws: WebSocket, token: str = "", direction: str = "en-vi"):
     """
     Live path (§3). Auth is via a ?token= query param (browsers can't set custom
     WebSocket headers). Session context stays in memory for this connection only

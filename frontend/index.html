@@ -21,13 +21,19 @@
       <button class="icon-btn" id="themeBtn" aria-label="Toggle dark mode"></button>
     </header>
 
+    <!-- language-pair tabs: Vietnamese is the main page, Thai is the second tab -->
+    <nav class="tabs" id="tabs" role="tablist" aria-label="Language pair">
+      <button role="tab" data-pair="vi" class="on" aria-selected="true">Vietnamese ↔ English</button>
+      <button role="tab" data-pair="th" aria-selected="false">Thai ↔ English</button>
+    </nav>
+
     <!-- direction -->
     <div class="dirbar">
       <div class="lang" id="langA">English<small>speaking</small></div>
       <button class="swap" id="swapBtn" aria-label="Swap language direction">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v13M7 4l-3 3M7 4l3 3M17 20V7M17 20l3-3M17 20l-3-3"/></svg>
       </button>
-      <div class="lang" id="langB">ไทย<small>hearing</small></div>
+      <div class="lang" id="langB">Tiếng Việt<small>hearing</small></div>
     </div>
 
     <!-- live session chip -->
@@ -68,8 +74,8 @@
       <div class="set">
         <div class="k">Direction</div>
         <div class="seg" id="dirSeg">
-          <button data-dir="en-th" class="on">EN → TH</button>
-          <button data-dir="th-en">TH → EN</button>
+          <button data-dir="en-vi" class="on">EN → VI</button>
+          <button data-dir="vi-en">VI → EN</button>
         </div>
       </div>
       <div class="set">
@@ -112,21 +118,21 @@
 <script>
 (function(){
   const PHRASES = [
-    { en:"Hello",         th:"สวัสดี",         roman:"sà-wàt-dii" },
-    { en:"Thank you",     th:"ขอบคุณ",         roman:"khòop-khun" },
-    { en:"You're welcome",th:"ไม่เป็นไร",       roman:"mâi-pen-rai" },
-    { en:"Goodbye",       th:"ลาก่อน",         roman:"laa-gòn" },
-    { en:"See you again", th:"แล้วเจอกันใหม่",  roman:"láew-jəə-gan-mài" },
+    { en:"Hello",         th:"สวัสดี",         roman:"sà-wàt-dii",       vi:"Xin chào" },
+    { en:"Thank you",     th:"ขอบคุณ",         roman:"khòop-khun",       vi:"Cảm ơn" },
+    { en:"You're welcome",th:"ไม่เป็นไร",       roman:"mâi-pen-rai",      vi:"Không có gì" },
+    { en:"Goodbye",       th:"ลาก่อน",         roman:"laa-gòn",          vi:"Tạm biệt" },
+    { en:"See you again", th:"แล้วเจอกันใหม่",  roman:"láew-jəə-gan-mài", vi:"Hẹn gặp lại" },
   ];
   const PASSPHRASE = "summit2026";
 
-  let dir = "en-th", mode = "live", idx = 0, phase = "idle", forceFail = false;
+  let pair = "vi", dir = "en-vi", mode = "live", idx = 0, phase = "idle", forceFail = false;
 
   const $ = id => document.getElementById(id);
   const stage = $("stage"), empty = $("empty"), talkBtn = $("talkBtn"), hint = $("hint"),
         langA = $("langA"), langB = $("langB"), swapBtn = $("swapBtn");
 
-  const L = { en:{name:"English"}, th:{name:"ไทย"} };
+  const L = { en:{name:"English"}, vi:{name:"Tiếng Việt"}, th:{name:"ไทย"} };
 
   /* ---------- password gate ---------- */
   const gate = $("gate"), pass = $("pass"), gateMsg = $("gateMsg");
@@ -159,8 +165,8 @@
     if(phase !== "idle") return;
     const p = PHRASES[idx % PHRASES.length]; idx++;
     const [from,to] = dir.split("-");
-    const srcText = from==="en" ? p.en : p.th;
-    const tgtText = to==="en"   ? p.en : p.th;
+    const srcText = p[from];
+    const tgtText = p[to];
     const srcThai = from==="th", tgtThai = to==="th";
 
     if(empty && empty.parentNode) empty.remove();
@@ -203,7 +209,7 @@
           addCard('<div class="card target '+(tgtThai?"thai":"")+'">'+
             '<div class="role"><span class="tag"></span>Translation · '+L[to].name+'</div>'+
             '<div class="text">'+tgtText+'</div>'+
-            ((tgtThai||srcThai) ? '<div class="roman">'+p.roman+'</div>' : '')+'</div>');
+            ((pair==="th") ? '<div class="roman">'+p.roman+'</div>' : '')+'</div>');
           finish();
         }, 750);
       }
@@ -217,7 +223,7 @@
   talkBtn.addEventListener("click", speak);
 
   /* ---------- swap ---------- */
-  function swap(){ dir = dir==="en-th"?"th-en":"en-th"; swapBtn.classList.toggle("turn"); renderDir(); syncDirSeg(); }
+  function swap(){ dir = dir.startsWith("en-") ? pair+"-en" : "en-"+pair; swapBtn.classList.toggle("turn"); renderDir(); syncDirSeg(); }
   swapBtn.addEventListener("click", swap);
 
   /* ---------- drawer ---------- */
@@ -237,11 +243,29 @@
 
   /* direction seg */
   const dirSeg = $("dirSeg");
-  function syncDirSeg(){ dirSeg.querySelectorAll("button").forEach(x=>x.classList.toggle("on", x.dataset.dir===dir)); }
+  function syncDirSeg(){
+    const [a,b] = ["en-"+pair, pair+"-en"], code = pair.toUpperCase();
+    const btns = dirSeg.querySelectorAll("button");
+    btns[0].dataset.dir = a; btns[0].textContent = "EN \u2192 "+code;
+    btns[1].dataset.dir = b; btns[1].textContent = code+" \u2192 EN";
+    btns.forEach(x=>x.classList.toggle("on", x.dataset.dir===dir));
+  }
   dirSeg.addEventListener("click", e=>{
     const b = e.target.closest("button"); if(!b) return;
     if(b.dataset.dir!==dir) swapBtn.classList.toggle("turn");
     dir = b.dataset.dir; renderDir(); syncDirSeg();
+  });
+
+  /* ---------- language-pair tabs ---------- */
+  const tabs = $("tabs"), emptyHTML = empty.outerHTML;
+  tabs.addEventListener("click", e=>{
+    const b = e.target.closest("button"); if(!b || b.dataset.pair===pair || phase!=="idle") return;
+    pair = b.dataset.pair; dir = "en-"+pair; idx = 0;
+    tabs.querySelectorAll("button").forEach(x=>{
+      const on = x===b; x.classList.toggle("on", on); x.setAttribute("aria-selected", on);
+    });
+    stage.innerHTML = emptyHTML;     // each pair starts a fresh conversation
+    renderDir(); syncDirSeg();
   });
 
   /* ---------- theme (header button + settings seg) ---------- */
@@ -274,7 +298,7 @@
     timerEl.textContent = m+":"+(s<10?"0":"")+s;
   }, 1000);
 
-  renderDir(); setTheme("light");
+  renderDir(); syncDirSeg(); setTheme("light");
 })();
 </script>
 </body>

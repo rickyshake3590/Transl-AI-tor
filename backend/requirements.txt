@@ -3,7 +3,7 @@
 
 fastapi>=0.110
 uvicorn[standard]>=0.29          # ASGI server + WebSocket support
-anthropic>=0.40                  # Claude Haiku translation
+httpx>=0.27                     # OpenRouter translation calls
 google-cloud-secret-manager>=2.20
 google-cloud-speech>=2.26        # live path STT (wiring TODO)
 google-cloud-texttospeech>=2.16  # TTS out (WaveNet/Standard only)
