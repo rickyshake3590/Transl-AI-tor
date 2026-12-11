@@ -387,9 +387,20 @@ async def ws_live(ws: WebSocket, token: str = "", direction: str = "en-vi"):
 
 
 # ─────────────────────────────────────────────────────────────────────────────
+# 6b. Frontend  —  served from the same origin (spec: one service). Mounted last,
+#     so the API routes above take precedence. FRONTEND_DIR is set in the Dockerfile.
+# ─────────────────────────────────────────────────────────────────────────────
+from fastapi.staticfiles import StaticFiles
+from pathlib import Path
+
+FRONTEND_DIR = os.getenv("FRONTEND_DIR") or str(Path(__file__).resolve().parent.parent / "frontend")
+app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
+
+
+# ─────────────────────────────────────────────────────────────────────────────
 # 7. Local entrypoint
 # ─────────────────────────────────────────────────────────────────────────────
 if __name__ == "__main__":
     import uvicorn
-    # Cloud Run injects PORT; default to 8080 for local runs.
+    # Cloud Run injects PORT; default to 8080 for local runs (open http://localhost:8080).
     uvicorn.run("main:app", host="0.0.0.0", port=int(os.getenv("PORT", "8080")))

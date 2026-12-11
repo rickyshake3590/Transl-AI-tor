@@ -133,8 +133,8 @@
 <script>
 (function(){
   /* ---------- config ---------- */
-  // Backend base URL. Local dev: the FastAPI server. Change when the backend is deployed.
-  const API_BASE = "http://localhost:8000";
+  // Backend base URL. Empty = same origin (the FastAPI server also serves this page).
+  const API_BASE = "";   // same origin: the backend serves this page
   const RECOGNITION_LANG = { en:"en-US", vi:"vi-VN", th:"th-TH" };
   const LANG_NAME = { en:"English", vi:"Tiếng Việt", th:"ไทย" };
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
