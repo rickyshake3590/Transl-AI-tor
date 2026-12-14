@@ -142,6 +142,7 @@
   let dir = "en-vi", mode = "live", forceFail = false, speakAloud = true;
   let token = null;
   let listening = false, rec = null, recStartedAt = 0, quickEnds = 0, speakingCount = 0, interimEl = null;
+  let unsent = "", interim = "", interimSkip = 0, pauseTimer = null;   // heard words waiting for a pause (see below)
 
   const $ = id => document.getElementById(id);
   const stage = $("stage"), empty = $("empty"), talkBtn = $("talkBtn"), hint = $("hint"),
@@ -260,9 +261,12 @@
     setTalk(true); showInterim("");
     beginRecognition();
   }
-  function stopListening(){
+  // discard: drop the heard words unsent (the stage is being cleared for a new language pair)
+  function stopListening(discard){
     listening = false;
-    if(rec){ const r = rec; rec = null; r.onend = null; try{ r.stop(); }catch(e){} }
+    if(discard){ clearTimeout(pauseTimer); pauseTimer = null; unsent = ""; interim = ""; interimSkip = 0; }
+    else flushPending();                       // translate what was heard before the stop
+    if(rec){ const r = rec; rec = null; r.onend = null; try{ discard ? r.abort() : r.stop(); }catch(e){} }
     hideInterim(); setTalk(false);
   }
   function beginRecognition(){
@@ -273,13 +277,15 @@
     r.continuous = mode === "live";
     r.interimResults = true;
     r.onresult = e => {
-      let interim = "";
+      let interimNow = "";
       for(let i = e.resultIndex; i < e.results.length; i++){
         const res = e.results[i];
-        if(res.isFinal) onFinal(res[0].transcript.trim());
-        else interim += res[0].transcript;
+        if(res.isFinal) acceptFinal(res[0].transcript);
+        else interimNow += res[0].transcript;
       }
-      if(listening) showInterim(interim);
+      if(e.results.length > e.resultIndex) interim = interimNow;
+      refreshInterim();
+      onHeard();
     };
     r.onerror = e => {
       if(e.error === "not-allowed" || e.error === "service-not-allowed"){
@@ -293,6 +299,7 @@
     };
     r.onend = () => {
       if(rec === r) rec = null;
+      commitInterim(); onHeard();                     // words still unsent when the session ends
       if(!listening || speakingCount > 0) return;     // speakOut restarts the mic when playback ends
       if(mode !== "live"){ stopListening(); return; }  // on-demand: wait for the next tap
       // live: the browser ends a session after silence; restart it, unless it keeps ending instantly
@@ -308,15 +315,50 @@
     catch(e){ stopListening(); addCard(makeNotice("Couldn't start the microphone. Tap the mic again.")); }
   }
 
-  /* a final phrase: show what was heard, then the translation */
-  function onFinal(text){
+  /* ---------- pauses decide what gets translated ----------
+     Heard words are held as "pending" text. A pause sends them for translation and listening carries on:
+     - after a full stop, ! or ?: END_PAUSE_MS of silence
+     - after a comma, ; or : : CLAUSE_PAUSE_MS, so a comma pause on its own does not split the speech
+     - no punctuation (browsers rarely add any, and Thai has none): PLAIN_PAUSE_MS of silence */
+  const END_PAUSE_MS = 800, CLAUSE_PAUSE_MS = 3500, PLAIN_PAUSE_MS = 2000;
+  const END_RE = /[.!?…。！？]["')\]”’]*$/, CLAUSE_RE = /[,;:，、]$/;
+
+  // pending = `unsent` (finished pieces) + the current interim result after `interimSkip` characters (already sent)
+  function pendingText(){
+    return [unsent, interim.slice(interimSkip).trim()].filter(Boolean).join(" ");
+  }
+  function commitInterim(){   // the session's unfinished words become pending text
+    unsent = pendingText(); interim = ""; interimSkip = 0;
+  }
+  function acceptFinal(raw){  // a finished piece: drop the part of it already sent from the interim result
+    const rest = (interimSkip && raw.startsWith(interim.slice(0, interimSkip))) ? raw.slice(interimSkip) : raw;
+    unsent = [unsent, rest.trim()].filter(Boolean).join(" ");
+    interim = ""; interimSkip = 0;
+  }
+  function refreshInterim(){ if(listening) showInterim(pendingText()); }
+  function onHeard(){         // every recognition result restarts the pause timer
+    clearTimeout(pauseTimer); pauseTimer = null;
+    const text = pendingText();
     if(!text) return;
-    if(mode !== "live") stopListening();   // on-demand: one phrase per tap
-    const [from, to] = dir.split("-");
+    const wait = END_RE.test(text) ? END_PAUSE_MS : CLAUSE_RE.test(text) ? CLAUSE_PAUSE_MS : PLAIN_PAUSE_MS;
+    pauseTimer = setTimeout(flushPending, wait);
+  }
+  function flushPending(){    // send the pending words for translation; the mic keeps listening
+    clearTimeout(pauseTimer); pauseTimer = null;
+    const text = pendingText();
+    unsent = ""; interimSkip = interim.length;
+    if(text) sendForTranslation(text);
+    refreshInterim();
+  }
+
+  /* a phrase: show what was heard, then the translation */
+  function sendForTranslation(text){
+    const d = dir;
+    const [from, to] = d.split("-");
     const src = makeCard("source", "Heard · " + LANG_NAME[from], text, from);
     const tgt = makeCard("target pending", "Translation · " + LANG_NAME[to], "Translating…", to);
     addCard(src); addCard(tgt);
-    translateWithRetry(text, dir).then(out => {
+    translateWithRetry(text, d).then(out => {
       tgt.classList.remove("pending");
       tgt.querySelector(".text").textContent = out;
       if(speakAloud) speakOut(out, to);
@@ -328,7 +370,7 @@
   /* ---------- speaking translations aloud (mic paused so it doesn't hear itself) ---------- */
   function speakOut(text, lang){
     if(!("speechSynthesis" in window)) return;
-    if(rec){ const r = rec; rec = null; r.onend = null; try{ r.stop(); }catch(e){} }
+    if(rec){ const r = rec; rec = null; r.onend = null; try{ r.abort(); }catch(e){} commitInterim(); onHeard(); }
     speakingCount++;
     let done = false;
     const finish = () => {
@@ -399,7 +441,7 @@
      One side must be English: the backend only translates to/from English.
      If a change would leave neither side (or both) English, the other side moves. */
   function onLangChange(changed){
-    stopListening();
+    stopListening(true);
     let from = langFrom.value, to = langTo.value;
     if(from === to){
       if(changed === "from") to = from === "en" ? "vi" : "en";
