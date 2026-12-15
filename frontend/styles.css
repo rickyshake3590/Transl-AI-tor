@@ -286,6 +286,20 @@
     background:var(--surface-2);padding:8px 14px;border-radius:9px;border:1px dashed var(--line);}
   .gate .demo-hint code{color:var(--primary);font-weight:650;}
 
+  /* ---------- tabs and the two-person conversation ---------- */
+  .tabs{margin:10px 16px;}
+  body.convo .interp-only{display:none !important;}
+  body:not(.convo) .convo-only{display:none !important;}
+  .dirbar .between{flex:none;color:var(--ink-faint);font-size:18px;}
+  .card.left{align-self:flex-start;max-width:88%;}
+  .card.right{align-self:flex-end;max-width:88%;}
+  .card .orig{font-size:12px;font-style:italic;margin-top:7px;opacity:.75;line-height:1.35;}
+  .card.target .orig{color:var(--target-roman);}
+  .dock.duo{flex-direction:row;align-items:flex-start;justify-content:space-around;gap:12px;}
+  .person{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:8px;}
+  .heard{font-size:12px;font-style:italic;color:var(--ink-soft);height:16px;max-width:100%;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
   /* ---------- laptop & desktop (>= 900px). Phones (< 900px) keep the rules above. ---------- */
   @media (min-width:900px){
     body{background:var(--bg);}
@@ -308,6 +322,8 @@
 
     .stage{padding:36px 48px;gap:18px;}
     .stage > .card{max-width:720px;width:100%;align-self:center;}
+    .stage > .card.left{align-self:flex-start;width:auto;max-width:min(78%,720px);}
+    .stage > .card.right{align-self:flex-end;width:auto;max-width:min(78%,720px);}
     .empty svg{width:56px;height:56px;}
     .empty p{font-size:16px;max-width:360px;}
     .card{padding:14px 16px;}

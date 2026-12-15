@@ -3,6 +3,8 @@
 Live speech translation for the Asia Youth Leadership Summit, between English and Vietnamese or Thai.
 
 - **Frontend** (`frontend/`): a static page. It recognises speech in the browser (Chrome, Edge or Safari) and shows the translation as chat-style cards. Translations can be spoken aloud.
+  - **Interpret** tab: one speaker, translated for the listener (optionally spoken aloud).
+  - **Conversation** tab: two people, each with their own microphone. English is person 1; person 2 speaks Tiếng Việt or ไทย. Each line is shown as text in the other person's language. Nothing is read aloud.
 - **Backend** (`backend/`): a FastAPI service. It checks the event passphrase and translates text through OpenRouter (default model `google/gemma-4-26b-a4b-it`).
 
 ## Setup

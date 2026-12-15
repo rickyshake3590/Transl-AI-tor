@@ -21,8 +21,14 @@
       <button class="icon-btn" id="themeBtn" aria-label="Toggle dark mode"></button>
     </header>
 
+    <!-- tabs: one speaker and a listener (interpretation), or two people talking (conversation) -->
+    <nav class="seg tabs" id="tabs" aria-label="Tab">
+      <button data-tab="interp" class="on">Interpret</button>
+      <button data-tab="convo">Conversation</button>
+    </nav>
+
     <!-- direction -->
-    <div class="dirbar">
+    <div class="dirbar interp-only">
       <div class="lang" id="langA">
         <select id="langFrom" aria-label="Language being spoken">
           <option value="en">English</option>
@@ -44,25 +50,67 @@
       </div>
     </div>
 
+    <!-- conversation: English on the left, the other language on the right -->
+    <div class="dirbar convo-only">
+      <div class="lang">
+        <span>English</span>
+        <small>person 1</small>
+      </div>
+      <span class="between" aria-hidden="true">⇄</span>
+      <div class="lang">
+        <select id="partnerLang" aria-label="Person 2's language">
+          <option value="vi">Tiếng Việt</option>
+          <option value="th">ไทย</option>
+        </select>
+        <small>person 2</small>
+      </div>
+    </div>
+
     <!-- live session chip — auto-end hidden for now; kept for future iterations -->
     <div class="session" hidden>
       <span class="dot"></span> Session active · auto-ends in <b id="timer">12:00</b>
     </div>
 
-    <!-- conversation -->
-    <div class="stage" id="stage" aria-live="polite">
+    <!-- interpretation -->
+    <div class="stage interp-only" id="stage" aria-live="polite">
       <div class="empty" id="empty">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/></svg>
         <p>Tap the microphone and speak. Your words appear here, translated instantly.</p>
       </div>
     </div>
 
-    <!-- talk dock -->
-    <div class="dock">
+    <!-- conversation: both people's lines, translated into the other person's language (text only, no audio) -->
+    <div class="stage convo-only" id="convoStage" aria-live="polite">
+      <div class="empty" id="convoEmpty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <p>Each person taps their own microphone and speaks. Every line appears here in the other person's language. Nothing is read aloud.</p>
+      </div>
+    </div>
+
+    <!-- talk dock (interpretation) -->
+    <div class="dock interp-only">
       <button class="talk" id="talkBtn" aria-label="Press to speak">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/></svg>
       </button>
       <div class="hint" id="hint">Tap to speak</div>
+    </div>
+
+    <!-- talk dock (conversation): one microphone per person -->
+    <div class="dock duo convo-only">
+      <div class="person">
+        <button class="talk" id="micEn" aria-label="Person 1 (English): tap to speak">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/></svg>
+        </button>
+        <div class="hint" id="hintEn">English · tap to speak</div>
+        <div class="heard" id="heardEn"></div>
+      </div>
+      <div class="person">
+        <button class="talk" id="micOther" aria-label="Person 2: tap to speak">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/></svg>
+        </button>
+        <div class="hint" id="hintOther">Tiếng Việt · tap to speak</div>
+        <div class="heard" id="heardOther"></div>
+      </div>
     </div>
 
     <div class="demo-note">Speech is recognised by this browser · translations come from the server</div>
@@ -71,7 +119,7 @@
     <div class="scrim" id="scrim"></div>
     <aside class="drawer" id="drawer" aria-label="Settings">
       <h2>Settings</h2>
-      <div class="set">
+      <div class="set interp-only">
         <div class="k">Mode</div>
         <div class="seg" id="modeSeg">
           <button data-mode="ondemand">On-demand</button>
@@ -79,14 +127,14 @@
         </div>
         <p class="desc">On-demand translates one phrase at a time. Live keeps a session open for back-and-forth conversation.</p>
       </div>
-      <div class="set">
+      <div class="set interp-only">
         <div class="k">Direction</div>
         <div class="seg" id="dirSeg">
           <button data-dir="en-vi" class="on">EN → VI</button>
           <button data-dir="vi-en">VI → EN</button>
         </div>
       </div>
-      <div class="set">
+      <div class="set interp-only">
         <div class="row">
           <div class="k">Speak translations aloud</div>
           <button class="toggle on" id="speakToggle" role="switch" aria-checked="true" aria-label="Speak translations aloud"></button>
@@ -139,20 +187,20 @@
   const LANG_NAME = { en:"English", vi:"Tiếng Việt", th:"ไทย" };
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
 
-  let dir = "en-vi", mode = "live", forceFail = false, speakAloud = true;
+  let dir = "en-vi", mode = "live", forceFail = false, speakAloud = true, tab = "interp";
   let token = null;
-  let listening = false, rec = null, recStartedAt = 0, quickEnds = 0, speakingCount = 0, interimEl = null;
-  let unsent = "", interim = "", interimSkip = 0, pauseTimer = null;   // heard words waiting for a pause (see below)
+  let interimEl = null;
 
   const $ = id => document.getElementById(id);
   const stage = $("stage"), empty = $("empty"), talkBtn = $("talkBtn"), hint = $("hint"),
         langFrom = $("langFrom"), langTo = $("langTo"), swapBtn = $("swapBtn"),
-        gate = $("gate"), pass = $("pass"), gateMsg = $("gateMsg"), enterBtn = $("enterBtn");
+        gate = $("gate"), pass = $("pass"), gateMsg = $("gateMsg"), enterBtn = $("enterBtn"),
+        convoStage = $("convoStage"), convoEmpty = $("convoEmpty"), partnerLang = $("partnerLang");
   const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   /* ---------- passphrase gate: checked by the server (/auth) ---------- */
   function showGate(){
-    stopListening();
+    stopAll(true);
     gate.style.display = "flex"; gate.classList.remove("hide");
   }
   async function tryEnter(){
@@ -212,7 +260,128 @@
     throw lastErr;
   }
 
-  /* ---------- conversation cards (text is set with textContent: transcripts are user text) ---------- */
+  /* ---------- listener: one microphone session that turns pauses into phrases ----------
+     Heard words are held as "pending" text. A pause hands them on (cfg.onPhrase) and listening carries on:
+     - after a full stop, ! or ?: END_PAUSE_MS of silence
+     - after a comma, ; or : : CLAUSE_PAUSE_MS, so a comma pause on its own does not split the speech
+     - the browser has finished a piece (isFinal), no punctuation: FINAL_PAUSE_MS
+     - no punctuation at all (Vietnamese and Thai usually get none from the browser): PLAIN_PAUSE_MS
+     The timer restarts only when the pending words actually change, so repeated identical
+     interim results cannot keep pushing a finished phrase back. */
+  const END_PAUSE_MS = 800, CLAUSE_PAUSE_MS = 3500, FINAL_PAUSE_MS = 900, PLAIN_PAUSE_MS = 1500;
+  const END_RE = /[.!?…。！？]["')\]”’]*$/, CLAUSE_RE = /[,;:，、]$/;
+
+  // cfg: lang() and continuous() are read each time the microphone starts;
+  // onPhrase(text), onInterim(text | null to hide), onState(on), onNotice(message)
+  function createListener(cfg){
+    let on = false, rec = null, recStartedAt = 0, quickEnds = 0, holds = 0;
+    let unsent = "", interim = "", interimSkip = 0, pauseTimer = null, lastPending = "";
+
+    // pending = `unsent` (finished pieces) + the current interim result after `interimSkip` characters (already sent)
+    const pendingText = () => [unsent, interim.slice(interimSkip).trim()].filter(Boolean).join(" ");
+    const refresh = () => cfg.onInterim(on ? pendingText() : null);
+    function commitInterim(){   // the unfinished words become pending text
+      unsent = pendingText(); interim = ""; interimSkip = 0;
+    }
+    function acceptFinal(raw){  // a finished piece: drop the part of it already sent from the interim result
+      const rest = (interimSkip && raw.startsWith(interim.slice(0, interimSkip))) ? raw.slice(interimSkip) : raw;
+      unsent = [unsent, rest.trim()].filter(Boolean).join(" ");
+      interim = ""; interimSkip = 0;
+    }
+    function onHeard(finalNow){
+      const text = pendingText();
+      if(!text){ clearTimeout(pauseTimer); pauseTimer = null; lastPending = ""; return; }
+      if(text === lastPending && pauseTimer && !finalNow) return;   // same words again: keep the running timer
+      lastPending = text;
+      clearTimeout(pauseTimer);
+      const wait = END_RE.test(text) ? END_PAUSE_MS : CLAUSE_RE.test(text) ? CLAUSE_PAUSE_MS
+                 : finalNow ? FINAL_PAUSE_MS : PLAIN_PAUSE_MS;
+      pauseTimer = setTimeout(flush, wait);
+    }
+    function flush(){           // send the pending words; the microphone keeps listening
+      clearTimeout(pauseTimer); pauseTimer = null; lastPending = "";
+      const text = pendingText();
+      unsent = ""; interimSkip = interim.length;
+      if(text) cfg.onPhrase(text);
+      refresh();
+    }
+    function begin(){
+      const r = new SpeechRec();
+      rec = r; recStartedAt = Date.now();
+      r.lang = cfg.lang(); r.continuous = cfg.continuous(); r.interimResults = true;
+      r.onresult = e => {
+        let interimNow = "";
+        for(let i = e.resultIndex; i < e.results.length; i++){
+          const res = e.results[i];
+          if(res.isFinal) acceptFinal(res[0].transcript);
+          else interimNow += res[0].transcript;
+        }
+        if(e.results.length > e.resultIndex) interim = interimNow;
+        refresh();
+        onHeard(e.results[e.results.length - 1].isFinal);
+      };
+      r.onerror = e => {
+        if(e.error === "not-allowed" || e.error === "service-not-allowed"){
+          stop();
+          cfg.onNotice("Microphone access is blocked. Allow it in your browser's site settings, then tap the mic again.");
+        } else if(e.error === "network"){
+          stop();
+          cfg.onNotice("Speech recognition needs an internet connection. Check it, then tap the mic again.");
+        }
+        // no-speech / aborted: onend decides whether to restart
+      };
+      r.onend = () => {
+        if(rec === r) rec = null;
+        commitInterim(); onHeard(false);                 // words still unsent when the session ends
+        if(!on || holds > 0) return;                     // hold() restarts the mic when playback ends
+        if(!cfg.continuous()){ stop(); return; }         // one phrase at a time: wait for the next tap
+        // continuous: the browser ends a session after silence; restart it, unless it keeps ending instantly
+        quickEnds = (Date.now() - recStartedAt < 1500) ? quickEnds + 1 : 0;
+        if(quickEnds >= 3){
+          stop();
+          cfg.onNotice("Couldn't keep the microphone open. Check it is connected, then tap the mic again.");
+          return;
+        }
+        begin();
+      };
+      try{ r.start(); }
+      catch(e){ stop(); cfg.onNotice("Couldn't start the microphone. Tap the mic again."); }
+    }
+    function start(){
+      if(on) return;
+      on = true; quickEnds = 0;
+      cfg.onState(true);
+      cfg.onInterim("");
+      begin();
+    }
+    // discard: drop the heard words unsent (the stage is being cleared); otherwise send them first
+    function stop(discard){
+      on = false;
+      if(discard){ clearTimeout(pauseTimer); pauseTimer = null; lastPending = ""; unsent = ""; interim = ""; interimSkip = 0; }
+      else flush();
+      if(rec){ const r = rec; rec = null; r.onend = null; try{ discard ? r.abort() : r.stop(); }catch(e){} }
+      cfg.onInterim(null);
+      cfg.onState(false);
+    }
+    // hold/release: pause the microphone while something else is speaking, so it doesn't hear itself
+    function hold(){
+      holds++;
+      if(rec){
+        const r = rec; rec = null; r.onend = null; try{ r.abort(); }catch(e){}
+        commitInterim(); onHeard(false); refresh();
+      }
+    }
+    function release(){
+      holds = Math.max(0, holds - 1);
+      if(holds === 0 && on) begin();
+    }
+    return {
+      start, stop, hold, release,
+      get on(){ return on; },
+    };
+  }
+
+  /* ---------- interpretation tab: conversation cards (text is set with textContent: transcripts are user text) ---------- */
   function resetStage(){ interimEl = null; stage.replaceChildren(empty); }
   function addCard(node){
     if(empty.isConnected) empty.remove();
@@ -243,113 +412,31 @@
   }
   function hideInterim(){ if(interimEl){ interimEl.remove(); interimEl = null; } }
 
-  /* ---------- listening: one tap starts, next tap stops ---------- */
+  /* ---------- interpretation tab: one tap starts, next tap stops ---------- */
   function setTalk(on){
     talkBtn.classList.toggle("listening", on);
     hint.textContent = on
       ? (mode === "live" ? "Listening… tap to stop" : "Listening… say one phrase")
       : "Tap to speak";
   }
-  function startListening(){
+  const interp = createListener({
+    lang: () => RECOGNITION_LANG[dir.split("-")[0]],
+    continuous: () => mode === "live",
+    onPhrase: text => sendForTranslation(text),
+    onInterim: t => t === null ? hideInterim() : showInterim(t),
+    onState: on => setTalk(on),
+    onNotice: msg => addCard(makeNotice(msg)),
+  });
+  function startInterp(){
     if(!token){ showGate(); return; }
     if(!SpeechRec){
       addCard(makeNotice("Speech recognition isn't supported in this browser. Use Chrome, Edge or Safari."));
       return;
     }
     if(empty.isConnected) empty.remove();
-    listening = true; quickEnds = 0;
-    setTalk(true); showInterim("");
-    beginRecognition();
+    interp.start();
   }
-  // discard: drop the heard words unsent (the stage is being cleared for a new language pair)
-  function stopListening(discard){
-    listening = false;
-    if(discard){ clearTimeout(pauseTimer); pauseTimer = null; unsent = ""; interim = ""; interimSkip = 0; }
-    else flushPending();                       // translate what was heard before the stop
-    if(rec){ const r = rec; rec = null; r.onend = null; try{ discard ? r.abort() : r.stop(); }catch(e){} }
-    hideInterim(); setTalk(false);
-  }
-  function beginRecognition(){
-    const [from] = dir.split("-");
-    const r = new SpeechRec();
-    rec = r; recStartedAt = Date.now();
-    r.lang = RECOGNITION_LANG[from];
-    r.continuous = mode === "live";
-    r.interimResults = true;
-    r.onresult = e => {
-      let interimNow = "";
-      for(let i = e.resultIndex; i < e.results.length; i++){
-        const res = e.results[i];
-        if(res.isFinal) acceptFinal(res[0].transcript);
-        else interimNow += res[0].transcript;
-      }
-      if(e.results.length > e.resultIndex) interim = interimNow;
-      refreshInterim();
-      onHeard();
-    };
-    r.onerror = e => {
-      if(e.error === "not-allowed" || e.error === "service-not-allowed"){
-        stopListening();
-        addCard(makeNotice("Microphone access is blocked. Allow it in your browser's site settings, then tap the mic again."));
-      } else if(e.error === "network"){
-        stopListening();
-        addCard(makeNotice("Speech recognition needs an internet connection. Check it, then tap the mic again."));
-      }
-      // no-speech / aborted: onend decides whether to restart
-    };
-    r.onend = () => {
-      if(rec === r) rec = null;
-      commitInterim(); onHeard();                     // words still unsent when the session ends
-      if(!listening || speakingCount > 0) return;     // speakOut restarts the mic when playback ends
-      if(mode !== "live"){ stopListening(); return; }  // on-demand: wait for the next tap
-      // live: the browser ends a session after silence; restart it, unless it keeps ending instantly
-      quickEnds = (Date.now() - recStartedAt < 1500) ? quickEnds + 1 : 0;
-      if(quickEnds >= 3){
-        stopListening();
-        addCard(makeNotice("Couldn't keep the microphone open. Check it is connected, then tap the mic again."));
-        return;
-      }
-      beginRecognition();
-    };
-    try{ r.start(); }
-    catch(e){ stopListening(); addCard(makeNotice("Couldn't start the microphone. Tap the mic again.")); }
-  }
-
-  /* ---------- pauses decide what gets translated ----------
-     Heard words are held as "pending" text. A pause sends them for translation and listening carries on:
-     - after a full stop, ! or ?: END_PAUSE_MS of silence
-     - after a comma, ; or : : CLAUSE_PAUSE_MS, so a comma pause on its own does not split the speech
-     - no punctuation (browsers rarely add any, and Thai has none): PLAIN_PAUSE_MS of silence */
-  const END_PAUSE_MS = 800, CLAUSE_PAUSE_MS = 3500, PLAIN_PAUSE_MS = 2000;
-  const END_RE = /[.!?…。！？]["')\]”’]*$/, CLAUSE_RE = /[,;:，、]$/;
-
-  // pending = `unsent` (finished pieces) + the current interim result after `interimSkip` characters (already sent)
-  function pendingText(){
-    return [unsent, interim.slice(interimSkip).trim()].filter(Boolean).join(" ");
-  }
-  function commitInterim(){   // the session's unfinished words become pending text
-    unsent = pendingText(); interim = ""; interimSkip = 0;
-  }
-  function acceptFinal(raw){  // a finished piece: drop the part of it already sent from the interim result
-    const rest = (interimSkip && raw.startsWith(interim.slice(0, interimSkip))) ? raw.slice(interimSkip) : raw;
-    unsent = [unsent, rest.trim()].filter(Boolean).join(" ");
-    interim = ""; interimSkip = 0;
-  }
-  function refreshInterim(){ if(listening) showInterim(pendingText()); }
-  function onHeard(){         // every recognition result restarts the pause timer
-    clearTimeout(pauseTimer); pauseTimer = null;
-    const text = pendingText();
-    if(!text) return;
-    const wait = END_RE.test(text) ? END_PAUSE_MS : CLAUSE_RE.test(text) ? CLAUSE_PAUSE_MS : PLAIN_PAUSE_MS;
-    pauseTimer = setTimeout(flushPending, wait);
-  }
-  function flushPending(){    // send the pending words for translation; the mic keeps listening
-    clearTimeout(pauseTimer); pauseTimer = null;
-    const text = pendingText();
-    unsent = ""; interimSkip = interim.length;
-    if(text) sendForTranslation(text);
-    refreshInterim();
-  }
+  talkBtn.addEventListener("click", () => { if(interp.on) interp.stop(); else startInterp(); });
 
   /* a phrase: show what was heard, then the translation */
   function sendForTranslation(text){
@@ -367,17 +454,12 @@
     });
   }
 
-  /* ---------- speaking translations aloud (mic paused so it doesn't hear itself) ---------- */
+  /* ---------- speaking translations aloud ---------- */
   function speakOut(text, lang){
     if(!("speechSynthesis" in window)) return;
-    if(rec){ const r = rec; rec = null; r.onend = null; try{ r.abort(); }catch(e){} commitInterim(); onHeard(); }
-    speakingCount++;
+    interp.hold();
     let done = false;
-    const finish = () => {
-      if(done) return; done = true;
-      speakingCount = Math.max(0, speakingCount - 1);
-      if(speakingCount === 0 && listening) beginRecognition();
-    };
+    const finish = () => { if(done) return; done = true; interp.release(); };
     const u = new SpeechSynthesisUtterance(text);
     u.lang = RECOGNITION_LANG[lang];
     u.onend = finish; u.onerror = finish;
@@ -385,7 +467,78 @@
     speechSynthesis.speak(u);
   }
 
-  talkBtn.addEventListener("click", () => { if(listening) stopListening(); else startListening(); });
+  /* ---------- conversation tab: two people, each with a microphone; text only, no audio ---------- */
+  const people = {
+    en:    { btn: $("micEn"),    hint: $("hintEn"),    heard: $("heardEn"),    idle: "" },
+    other: { btn: $("micOther"), hint: $("hintOther"), heard: $("heardOther"), idle: "" },
+  };
+  function sideLang(who){ return who === "en" ? "en" : partnerLang.value; }
+  function addConvo(node){
+    if(convoEmpty.isConnected) convoEmpty.remove();
+    convoStage.appendChild(node);
+    convoStage.scrollTop = convoStage.scrollHeight;
+  }
+  // person 1 is always English; person 2 speaks partnerLang. Each line is translated into the other language.
+  function convoPhrase(who, text){
+    const from = sideLang(who), to = who === "en" ? partnerLang.value : "en";
+    const card = makeCard("pending " + (who === "en" ? "target left" : "source right"),
+                          LANG_NAME[from] + " → " + LANG_NAME[to], "Translating…", to);
+    const orig = document.createElement("div"); orig.className = "orig"; orig.textContent = text;
+    card.appendChild(orig);
+    addConvo(card);
+    translateWithRetry(text, from + "-" + to).then(out => {
+      card.classList.remove("pending");
+      card.querySelector(".text").textContent = out;
+    }).catch(() => {
+      card.replaceWith(makeNotice("Translation unavailable for that line. Please ask a nearby event interpreter for help."));
+    });
+  }
+  const convoLis = {};
+  for(const who of ["en", "other"]){
+    const p = people[who];
+    convoLis[who] = createListener({
+      lang: () => RECOGNITION_LANG[sideLang(who)],
+      continuous: () => true,
+      onPhrase: text => convoPhrase(who, text),
+      onInterim: t => { p.heard.textContent = t || ""; },
+      onState: on => { p.btn.classList.toggle("listening", on); p.hint.textContent = on ? "Listening… tap to stop" : p.idle; },
+      onNotice: msg => addConvo(makeNotice(msg)),
+    });
+    p.btn.addEventListener("click", () => convoTap(who));
+  }
+  function convoTap(who){
+    if(convoLis[who].on){ convoLis[who].stop(); return; }
+    if(!token){ showGate(); return; }
+    if(!SpeechRec){
+      addConvo(makeNotice("Speech recognition isn't supported in this browser. Use Chrome, Edge or Safari."));
+      return;
+    }
+    convoLis[who === "en" ? "other" : "en"].stop();   // the other person's pending words are sent first
+    if(convoEmpty.isConnected) convoEmpty.remove();
+    convoLis[who].start();
+  }
+  function setPartnerLabels(){
+    people.en.idle = "English · tap to speak";
+    people.other.idle = LANG_NAME[partnerLang.value] + " · tap to speak";
+    for(const who of ["en", "other"]) if(!convoLis[who].on) people[who].hint.textContent = people[who].idle;
+  }
+  partnerLang.addEventListener("change", () => {
+    convoLis.en.stop(true); convoLis.other.stop(true);
+    setPartnerLabels();
+  });
+
+  /* ---------- tabs ---------- */
+  const tabBtns = document.querySelectorAll("#tabs button");
+  function stopAll(discard){ interp.stop(discard); convoLis.en.stop(discard); convoLis.other.stop(discard); }
+  function setTab(t){
+    if(t === tab) return;
+    stopAll();                                   // whatever was being heard is sent before the switch
+    tab = t;
+    document.body.classList.toggle("convo", t === "convo");
+    tabBtns.forEach(b => b.classList.toggle("on", b.dataset.tab === t));
+    document.querySelector(".title p").textContent = t === "convo" ? "Conversation" : (mode === "live" ? "Live interpretation" : "On-demand");
+  }
+  tabBtns.forEach(b => b.addEventListener("click", () => setTab(b.dataset.tab)));
 
   /* ---------- direction ---------- */
   function renderDir(){
@@ -396,7 +549,7 @@
   const pairOf = d => d.startsWith("en-") ? d.slice(3) : d.slice(0, 2);   // the non-English side
 
   function swap(){
-    stopListening();
+    interp.stop();
     const [f, t] = dir.split("-");
     dir = t + "-" + f;
     swapBtn.classList.toggle("turn");
@@ -413,11 +566,11 @@
   const modeSeg = $("modeSeg");
   modeSeg.addEventListener("click", e => {
     const b = e.target.closest("button"); if(!b) return;
-    stopListening();
+    interp.stop();
     mode = b.dataset.mode;
     modeSeg.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
     document.body.classList.toggle("live", mode === "live");
-    document.querySelector(".title p").textContent = mode === "live" ? "Live interpretation" : "On-demand";
+    if(tab === "interp") document.querySelector(".title p").textContent = mode === "live" ? "Live interpretation" : "On-demand";
     setTalk(false);
   });
 
@@ -432,7 +585,7 @@
   }
   dirSeg.addEventListener("click", e => {
     const b = e.target.closest("button"); if(!b) return;
-    stopListening();
+    interp.stop();
     if(b.dataset.dir !== dir) swapBtn.classList.toggle("turn");
     dir = b.dataset.dir; renderDir(); syncDirSeg();
   });
@@ -441,7 +594,7 @@
      One side must be English: the backend only translates to/from English.
      If a change would leave neither side (or both) English, the other side moves. */
   function onLangChange(changed){
-    stopListening(true);
+    interp.stop(true);
     let from = langFrom.value, to = langTo.value;
     if(from === to){
       if(changed === "from") to = from === "en" ? "vi" : "en";
@@ -495,7 +648,7 @@
     timerEl.textContent = m + ":" + (s < 10 ? "0" : "") + s;
   }, 1000);
 
-  renderDir(); syncDirSeg(); setTheme("light"); setTalk(false);
+  renderDir(); syncDirSeg(); setTheme("light"); setTalk(false); setPartnerLabels();
 })();
 </script>
 </body>
